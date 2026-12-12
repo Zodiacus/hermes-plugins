@@ -166,6 +166,13 @@ eligible query is made.
 - `page_name_dirs`: notes-relative subfolders whose eligible Markdown filenames
   are offered to the model, default `[]`. Exclusion/skip rules still apply. Only
   names, not note bodies, are included.
+- `system_prompt`: the instruction sent to the model, default a generic one. Small
+  local models do much better with an instruction that names what your notes are
+  about and gives one or two examples, e.g. `"You turn a chat message to a homelab
+  assistant into 3-6 search keywords for its notes: host, product or tool names
+  (e.g. 'power supply' -> PSU watts). Output exactly NONE for chit-chat."`. The
+  notes page names are appended to it. Answers that look like prose (more than 10
+  words, numbered steps, markdown, a `:`) are discarded rather than searched.
 - `wait_seconds`: how long a turn may wait for its own rewrite, default `0`
   (never wait; see below), capped at `10`. With e.g. `4`, a weak-recall turn waits
   up to 4 seconds and uses the keywords if they arrive in time; otherwise it goes

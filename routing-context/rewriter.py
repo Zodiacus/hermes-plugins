@@ -17,10 +17,25 @@ import urllib.request
 from . import notes
 
 REWRITE_SYS = (
-    'You turn a chat message to an assistant into a short keyword search query for its notes. '
-    'Output ONLY 3-6 keywords separated by spaces: technical terms, product or tool names the notes would use. '
-    'If the message is chit-chat or needs no lookup, output exactly NONE.'
+    "You turn a user's chat message into a short keyword search query for their personal notes. "
+    'Output ONLY 3-6 keywords separated by spaces: the technical terms, product, device, host or tool names the notes '
+    "would most likely use, preferring a notes page name from the list below when one fits (e.g. 'power supply' -> "
+    "PSU watts; 'the chatbot VM' -> that VM's page name). Output exactly NONE only for pure chit-chat such as "
+    'greetings or thanks.'
 )
+MAX_KEYWORD_WORDS = 10
+
+
+def _keywords(out):
+    """The model's keyword line, or '' for NONE, an empty answer, or prose instead of keywords."""
+    out = re.sub(r'<think>.*?</think>', '', out or '', flags=re.S | re.I).strip()
+    out = out.splitlines()[-1].strip() if out else 'NONE'
+    if out.upper().startswith('NONE'):
+        return ''
+    # Reasoning or an explanation instead of keywords (numbered steps, markdown, a long sentence) is discarded.
+    if len(out.split()) > MAX_KEYWORD_WORDS or re.search(r'[*:#`]|^\d+[.)]', out):
+        return ''
+    return out[:120]
 _lock = threading.Lock()
 _cache = OrderedDict()
 _running = {}
@@ -89,7 +104,9 @@ def rewrite(msg, opts, home):
     if not isinstance(extra, dict):
         raise ValueError('extra_body must be a mapping')
     key = _api_key(cfg.get('api_key_env', ''), home)
-    system = REWRITE_SYS
+    system = cfg.get('system_prompt') or REWRITE_SYS
+    if not isinstance(system, str):
+        raise ValueError('system_prompt must be text')
     names = _page_names(opts, home)
     if names:
         system += '\nNotes page names: ' + ', '.join(names)
@@ -109,10 +126,7 @@ def rewrite(msg, opts, home):
     except urllib.error.HTTPError as error:
         error.close()
         raise
-    out = json.loads(data)['choices'][0]['message']['content'] or ''
-    out = re.sub(r'<think>.*?</think>', '', out, flags=re.S | re.I).strip()
-    out = out.splitlines()[-1].strip() if out else 'NONE'
-    return '' if out.upper().startswith('NONE') else out[:120]
+    return _keywords(json.loads(data)['choices'][0]['message']['content'])
 
 
 def keywords_background(msg, opts, home):

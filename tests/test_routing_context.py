@@ -216,7 +216,7 @@ class ContextTests(PluginFixture):
     def test_metadata_and_docs(self):
         import hermes_yaml as yaml
         manifest = yaml.safe_load((ROOT / 'routing-context' / 'plugin.yaml').read_text())
-        self.assertEqual(manifest['version'], '1.0.0')
+        self.assertRegex(manifest['version'], r'^\d+\.\d+\.\d+$')
         self.assertEqual(manifest['provides_hooks'], ['pre_llm_call'])
         self.assertEqual(set(manifest['config_schema']), set(self.p.DEFAULTS))
         readme = (ROOT / 'routing-context' / 'README.md').read_text()
@@ -739,6 +739,29 @@ class RewriteTests(PluginFixture):
                 release.set()
                 self.p.rewriter.wait_idle(2)
         self.assertEqual(self.p.rewriter.keywords_background(msg, self.options(), self.home), 'late keywords')
+
+    def test_system_prompt_setting_replaces_default(self):
+        self.rewrite['system_prompt'] = 'Custom homelab instruction.'
+        self.invoke()
+        system = self.requests[-1][0]['messages'][0]['content']
+        self.assertTrue(system.startswith('Custom homelab instruction.'))
+        self.assertNotIn(self.p.rewriter.REWRITE_SYS, system)
+        self.rewrite['system_prompt'] = ['not', 'text']
+        with self.assertRaises(ValueError):
+            self.invoke()
+
+    def test_default_prompt_used_without_setting(self):
+        self.invoke()
+        self.assertTrue(self.requests[-1][0]['messages'][0]['content'].startswith(self.p.rewriter.REWRITE_SYS))
+
+    def test_prose_answers_are_not_used_as_keywords(self):
+        k = self.p.rewriter._keywords
+        self.assertEqual(k('gpu-box RAM memory specs'), 'gpu-box RAM memory specs')
+        self.assertEqual(k('<think>x</think>\ngpu freeze crash'), 'gpu freeze crash')
+        for prose in ('1.  **Identify the core subject:** "the box with',
+                      "The user's query is vague and this seems like a troubleshooting request about hardware",
+                      'Keywords: gpu crash', '# heading', 'NONE', 'none.', '', None):
+            self.assertEqual(k(prose), '', prose)
 
     def test_wait_seconds_values(self):
         for value, expected in ((None, 0), (True, 0), (-1, 0), ('4', 0), (float('inf'), 0), (0, 0),

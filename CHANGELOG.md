@@ -2,6 +2,14 @@
 
 All notable changes to the plugins in this repository. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.1.2 (2026-12-12)
+
+### routing-context 1.0.1
+
+- Fix: with the 1.0.0 instruction, a small local model answered NONE to most messages, so the keyword rewrite rarely
+  helped. Clearer default instruction, a new `rewrite.system_prompt` setting to describe your own notes, and answers
+  that read like prose are discarded instead of searched.
+
 ## 1.1.1 (2026-12-12)
 
 ### write-guard 1.0.1

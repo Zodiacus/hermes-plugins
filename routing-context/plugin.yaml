@@ -1,5 +1,5 @@
 name: routing-context
-version: "1.0.0"
+version: "1.0.1"
 description: Inject cached quota facts, configurable route hints, and cited local notes before user turns.
 author: Zodiacus
 license: MIT
@@ -95,5 +95,6 @@ config_schema:
     description: >-
       Empty disables requests. Keys are base_url (/v1 API root), model, api_key_env (environment variable NAME),
       timeout (default 4 seconds), extra_body (default {}), page_name_dirs (default []), wait_seconds (default 0 =
-      background only; up to 10 lets the turn wait that long for its own keywords). Requests only after weak
+      background only; up to 10 lets the turn wait that long for its own keywords), system_prompt (default: a
+      generic instruction; describe your notes and examples for better keywords). Requests only after weak
       recall. Never put API keys here.
