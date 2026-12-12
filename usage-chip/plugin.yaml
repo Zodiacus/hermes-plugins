@@ -1,0 +1,43 @@
+name: usage-chip
+version: 1.0.0
+description: "Desktop quota chip showing subscription percent used, reset countdowns and optional local server health, backed by a read-only dashboard API."
+author: Zodiacus
+license: MIT
+homepage: https://github.com/Zodiacus/hermes-plugins
+requires_hermes: ">=1.0.0"
+tags: [dashboard, desktop, usage, quotas]
+provides_tools: []
+provides_hooks: []
+config_schema:
+  providers:
+    type: list
+    default: []
+    description: "Provider IDs (or id/label objects), in display order; empty detects supported providers from Hermes routes."
+  local_label:
+    type: str
+    default: ""
+    description: "Optional health indicator label; empty uses Local server."
+  local_health_url:
+    type: str
+    default: ""
+    description: "Optional local server health URL (HTTP 200 means up); empty hides the indicator."
+  timezone:
+    type: str
+    default: ""
+    description: "IANA display timezone; empty uses Hermes timezone, then viewer local timezone."
+  warn_session:
+    type: number
+    default: 70
+    description: "Session percent USED at which the chip turns yellow (0-100)."
+  warn_week:
+    type: number
+    default: 80
+    description: "Weekly percent USED at which the chip turns yellow (0-100)."
+  red:
+    type: number
+    default: 90
+    description: "Percent USED at which either window turns red (0-100)."
+  refresh_minutes:
+    type: number
+    default: 5
+    description: "Maximum shared-cache age in minutes before a normal request rechecks quotas; click always forces a check."

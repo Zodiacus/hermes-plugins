@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.build/
+.scratch*
+*.tmp
+.DS_Store
+node_modules/

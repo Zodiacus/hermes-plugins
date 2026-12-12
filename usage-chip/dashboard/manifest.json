@@ -1,0 +1,7 @@
+{
+  "name": "usage-chip",
+  "label": "Usage chip",
+  "description": "Read-only quota backend for the desktop status-bar chip",
+  "version": "1.0.0",
+  "api": "plugin_api.py"
+}

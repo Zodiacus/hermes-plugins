@@ -1,0 +1,23 @@
+#!/bin/sh
+# Run a Python script or module with the local Hermes install's interpreter and packages (dev/test helper).
+#   tools/hpy path/to/script.py [args]     tools/hpy -m unittest discover -s tests
+# HERMES_AGENT_DIR overrides the Hermes source tree (default ~/.hermes/hermes-agent).
+set -eu
+cmd=$(hermes --print-runtime-command)
+py=$(printf '%s' "$cmd" | sed -E 's/^\["([^"]+)".*/\1/')
+root=${HERMES_AGENT_DIR:-"$HOME/.hermes/hermes-agent"}
+exec "$py" -I -c "
+import os, sys, runpy
+os.environ.pop('PYTHONHOME', None); os.environ.pop('PYTHONPATH', None)
+sys.path.insert(0, '$root')
+import hermes_bootstrap
+sys.path.insert(0, os.getcwd())
+args = sys.argv[1:]
+if args[:1] == ['-m']:
+    sys.argv = args[1:]
+    runpy.run_module(args[1], run_name='__main__', alter_sys=True)
+else:
+    sys.argv = args
+    sys.path.insert(0, os.path.dirname(os.path.abspath(args[0])))
+    runpy.run_path(args[0], run_name='__main__')
+" "$@"
