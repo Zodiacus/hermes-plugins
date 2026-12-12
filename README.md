@@ -47,14 +47,15 @@ hermes usage --provider claude-subscription-directsdk-experimental
 Install and enable each plugin you want:
 
 ```sh
-hermes plugins install Zodiacus/hermes-plugins/quota-guard
-hermes plugins enable quota-guard
-
-hermes plugins install Zodiacus/hermes-plugins/usage-chip
-hermes plugins enable usage-chip
+hermes plugins install Zodiacus/hermes-plugins/quota-guard --enable
+hermes plugins install Zodiacus/hermes-plugins/usage-chip --enable
 ```
 
-Then start a new chat, and restart long-running Hermes processes (gateway, dashboard) so they load the plugins.
+Without `--enable`, Hermes asks whether to enable the plugin (or, when it cannot ask, installs it disabled; then run
+`hermes plugins enable <plugin>`).
+
+Then start a new chat, and restart long-running Hermes processes so they load the plugins (`hermes gateway restart`
+for the messaging gateway; restart the dashboard / desktop backend at a convenient time).
 For `usage-chip`, also turn on its desktop part in the desktop app under **Settings, Plugins**; see the
 [usage-chip README](usage-chip/README.md#install) if the app is connected to a Hermes on another machine.
 
@@ -84,7 +85,7 @@ hermes config set plugins.entries.quota-guard.settings.limits.Codex off
 
 All settings are described in each plugin's README:
 [quota-guard settings](quota-guard/README.md#settings), [usage-chip settings](usage-chip/README.md#settings).
-Settings can also be edited with `hermes plugins settings <plugin>` or in the desktop app.
+Settings can also be edited with `hermes plugins config <plugin>` or in the desktop app.
 
 ## How the plugins fit together
 
@@ -103,8 +104,7 @@ Each Hermes profile is a separate agent with its own config, logins, plugins, ca
 configure the plugins in every profile that should use them, with `-p <profile>`:
 
 ```sh
-hermes -p work plugins install Zodiacus/hermes-plugins/quota-guard
-hermes -p work plugins enable quota-guard
+hermes -p work plugins install Zodiacus/hermes-plugins/quota-guard --enable
 hermes -p work config set plugins.entries.quota-guard.settings.limits.Claude.delegate 50
 ```
 

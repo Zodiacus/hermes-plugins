@@ -8,12 +8,13 @@ security boundary: anything that bypasses Hermes' plugin hooks is outside its co
 Requires Hermes 1.0.0 or newer. The plugin folder is self-contained; no other plugin is required.
 
 ```sh
-hermes plugins install Zodiacus/hermes-plugins/quota-guard
-hermes plugins enable quota-guard
+hermes plugins install Zodiacus/hermes-plugins/quota-guard --enable
 ```
 
-Start a new Hermes session after enabling it, and restart long-running Hermes processes (gateway, dashboard).
-Each profile (agent) has its own settings: install, enable and configure it in every profile that should use it.
+Start a new Hermes session after enabling it, and restart long-running Hermes processes (`hermes gateway restart`;
+the dashboard / desktop backend at a convenient time).
+Each profile (agent) has its own settings: install, enable and configure it in every profile that should use it,
+e.g. `hermes -p work plugins install Zodiacus/hermes-plugins/quota-guard --enable`.
 
 ## What it does
 
@@ -64,7 +65,7 @@ another reading is missing.
 ## Settings
 
 Settings live in each profile's config under `plugins.entries.quota-guard.settings`, and can also be edited in the
-desktop app (Settings, Plugins) or with `hermes plugins settings quota-guard`. They are re-read within 30 seconds.
+desktop app (Settings, Plugins) or with `hermes plugins config quota-guard`. They are re-read within 30 seconds.
 
 ### `limits`
 

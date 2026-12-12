@@ -16,8 +16,7 @@ Requires Hermes 1.0.0 or newer and the Hermes desktop app for the chip. Install
 and enable the unified package on the machine serving your Hermes dashboard:
 
 ```sh
-hermes plugins install Zodiacus/hermes-plugins/usage-chip
-hermes plugins enable usage-chip
+hermes plugins install Zodiacus/hermes-plugins/usage-chip --enable
 ```
 
 The agent half intentionally registers no tools or hooks; it makes the package
