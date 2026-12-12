@@ -151,6 +151,16 @@ eligible query is made.
 
 ### Optional rewrite
 
+**Why it exists:** keyword search only finds a note when the question uses the
+note's words. People rarely do ("the test box" vs. the host's name, "the big
+graphics card" vs. the GPU model). On the author's notes, keyword recall found the
+right note for 11 of 11 questions asked in the notes' own words, but only 2 of 9
+when the same questions were reworded. Letting a small local model turn the
+message into the words the notes would use raised that to 5-6 of 9 (19 of 30 on a
+larger set) in about a second. A local embedding/vector search tool tested at the
+same time reached a similar score but took minutes per search on a CPU. The rewrite
+only runs when the first search comes up short, and recall works without it.
+
 `rewrite` accepts these keys:
 
 - `base_url`: HTTP(S) OpenAI-compatible `/v1` root; no embedded credentials, query,
