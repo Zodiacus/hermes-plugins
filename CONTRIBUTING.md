@@ -17,7 +17,7 @@ cd hermes-plugins
 | Tool | What it does |
 |---|---|
 | `tools/hpy` | Runs Python with your Hermes install's interpreter and packages: `tools/hpy script.py [args]` or `tools/hpy -m module [args]`. It asks `hermes --print-runtime-command` for the interpreter; set `HERMES_AGENT_DIR` if your Hermes source is not in `~/.hermes/hermes-agent`. |
-| `tools/sync_shared.py` | Copies `shared/quota_status.py` into every plugin that uses it. `--check` only reports copies that differ (exit 1). Plain Python 3, no Hermes needed. |
+| `tools/sync_shared.py` | Copies `shared/quota_status.py` into every plugin that uses it (`quota-guard`, `usage-chip`, `routing-context`). `--check` only reports copies that differ (exit 1). Plain Python 3, no Hermes needed. |
 | `quota_status.py` (in each plugin) | Also a small command-line tool: prints the current readings. `tools/hpy shared/quota_status.py --refresh` asks the providers now; `--plugin quota-guard` uses that plugin's `providers` setting (default `usage-chip`). Read-only, but it does update the shared cache file. |
 
 ## The shared-module rule
@@ -40,8 +40,7 @@ python3 tools/sync_shared.py --check
 tools/hpy -m unittest discover -s tests -v
 node --check --input-type=module < usage-chip/desktop/plugin.js
 node --test tests/js/test_plugin.mjs
-hermes plugins validate quota-guard
-hermes plugins validate usage-chip
+for p in quota-guard usage-chip write-guard routing-context; do hermes plugins validate $p; done
 ```
 
 - The Python tests never contact a provider: provider calls are replaced with fakes, and every test uses a temporary

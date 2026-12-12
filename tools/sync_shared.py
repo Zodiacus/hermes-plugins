@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VENDORED = {"quota_status.py": ["quota-guard", "usage-chip"]}
+VENDORED = {"quota_status.py": ["quota-guard", "usage-chip", "routing-context"]}
 
 
 def main(argv):

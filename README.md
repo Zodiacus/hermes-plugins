@@ -1,14 +1,17 @@
 # hermes-plugins
 
-Two small plugins for [Hermes Agent](https://github.com/NousResearch/hermes-agent) that keep subagents from using up
-your **Claude**, **Codex** and **Ollama Cloud** subscriptions by accident, and show how much of each you have used.
+Four small plugins for [Hermes Agent](https://github.com/NousResearch/hermes-agent): keep subagents from using up your
+**Claude**, **Codex** and **Ollama Cloud** subscriptions by accident and show how much of each you have used, keep
+cheaper models from changing what an agent can't easily undo, and give the model quota and notes context each turn.
 
 | Plugin | What it does |
 |---|---|
 | [`quota-guard`](quota-guard/) | Refuses new subagents on a subscription that is nearly used up, tells running subagents to save their progress and stop at a higher limit, and warns the chat once. Limits are set per subscription and per agent. Also keeps a local token-usage ledger. |
 | [`usage-chip`](usage-chip/) | A status-bar chip in the Hermes desktop app with each subscription's session and weekly quota as percent **used**, reset countdowns, and an optional health dot for a local model server. |
+| [`write-guard`](write-guard/) | No model may run Hermes admin commands (config, plugins, model, auth, update) or edit `config.yaml`, `.env` or `auth.json`. Models you don't trust (by default: anything but the agent's main model) also may not change skills, memory, scripts, plugins, cron jobs or folders you list; they can write drafts to folders you allow. |
+| [`routing-context`](routing-context/) | Adds a short block before each turn: quota percent used per subscription, an optional route hint matched on the message, and optional cited search hits from your Markdown notes folders. |
 
-The repository contains these two plugins and the small tools used to develop them. It has no skills.
+The repository contains these four plugins and the small tools used to develop them. It has no skills.
 
 Community plugins, not affiliated with Nous Research. Tested with Hermes Agent 1.0.0 on Linux.
 
@@ -49,6 +52,8 @@ Install and enable each plugin you want:
 ```sh
 hermes plugins install Zodiacus/hermes-plugins/quota-guard --enable
 hermes plugins install Zodiacus/hermes-plugins/usage-chip --enable
+hermes plugins install Zodiacus/hermes-plugins/routing-context --enable
+hermes plugins install Zodiacus/hermes-plugins/write-guard --enable
 ```
 
 Run them one at a time. After installing, Hermes shows the plugin's settings and asks `Edit these now? [y/N]`; press
@@ -62,13 +67,18 @@ for the messaging gateway; restart the dashboard / desktop backend at a convenie
 For `usage-chip`, also turn on its desktop part in the desktop app under **Settings, Plugins**; see the
 [usage-chip README](usage-chip/README.md#install) if the app is connected to a Hermes on another machine.
 
-Hermes installs from a repository subfolder, so each plugin folder is self-contained. Either plugin works without the
-other.
+Hermes installs from a repository subfolder, so each plugin folder is self-contained. Each plugin works without the
+others.
+
+Once `write-guard` is enabled, the agent can no longer install, enable or configure plugins itself: you run those
+commands. That is the point (an agent should not be able to switch its own guard off), so install it last.
 
 ## Quick start
 
-Both plugins work with no settings. They detect which subscriptions an agent uses from its config (main model,
-fallbacks, delegation routes, auxiliary models) and from the provider each chat actually uses.
+All four work with no settings. `quota-guard`, `usage-chip` and `routing-context` detect which subscriptions an agent
+uses from its config (main model, fallbacks, delegation routes, auxiliary models) and from the provider each chat
+actually uses. With no settings, `write-guard` trusts only the agent's main model, and `routing-context` adds only the
+quota line (hints and notes search are off until you configure them).
 
 Default limits in `quota-guard` (session window, percent used):
 
@@ -86,20 +96,21 @@ hermes config set plugins.entries.quota-guard.settings.limits.Ollama.delegate 80
 hermes config set plugins.entries.quota-guard.settings.limits.Codex off
 ```
 
-All settings are described in each plugin's README:
-[quota-guard settings](quota-guard/README.md#settings), [usage-chip settings](usage-chip/README.md#settings).
+All settings are described in each plugin's README: [quota-guard](quota-guard/README.md#settings),
+[usage-chip](usage-chip/README.md#settings), [write-guard](write-guard/README.md),
+[routing-context](routing-context/README.md).
 Settings can also be edited with `hermes plugins config <plugin>` or in the desktop app.
 
 ## How the plugins fit together
 
-Both plugins read quota through the same bundled module, `quota_status.py`:
+`quota-guard`, `usage-chip` and `routing-context` read quota through the same bundled module, `quota_status.py`:
 
 - Claude and Codex through `hermes usage --provider <id> --json`, with the agent's own logins;
 - Ollama Cloud through `https://ollama.com/api/balance`, with the agent's `OLLAMA_API_KEY`.
 
-Readings are cached in `<HERMES_HOME>/cache/quota-status/snapshot.json`, shared by both plugins and every Hermes
+Readings are cached in `<HERMES_HOME>/cache/quota-status/snapshot.json`, shared by these plugins and every Hermes
 process of that agent, so the providers are asked once per refresh interval. A cross-process lock keeps two processes
-from refreshing at the same time. No model is called.
+from refreshing at the same time. No model is called. `write-guard` is independent: it reads only the agent's config.
 
 ## Several agents (profiles)
 
@@ -117,25 +128,33 @@ An agent signed in to a different Claude or Codex account shows and guards that 
 ## Update and remove
 
 ```sh
-hermes plugins update quota-guard        # or usage-chip
+hermes plugins update quota-guard        # or usage-chip, write-guard, routing-context
 hermes plugins disable quota-guard       # keep it installed but off
 hermes plugins remove quota-guard
 ```
 
 Removing a plugin leaves its data behind. Delete it by hand if you want:
-`<HERMES_HOME>/data/quota-guard/` (log, token ledger) and `<HERMES_HOME>/cache/quota-status/` (cached readings).
+`<HERMES_HOME>/data/quota-guard/` (log, token ledger), `<HERMES_HOME>/cache/quota-status/` (cached readings),
+`<HERMES_HOME>/data/write-guard/` (block log) and `<HERMES_HOME>/cache/routing-context/` (notes search index).
 
 ## Privacy and security
 
-- Read-only: the plugins never change Hermes config or credentials, and never call a model.
+- The plugins never change Hermes config or credentials. Only `routing-context` can call a model, and only when you
+  configure its optional query rewrite with your own endpoint.
 - No credentials are written to disk or returned by the dashboard endpoint. Logs and the chip contain only fixed
   messages, never raw error text from providers.
 - Network access: `hermes usage` (which contacts the provider you are logged in to), Ollama's balance endpoint when an
-  Ollama provider is used, and the optional local health URL you configure in `usage-chip`.
+  Ollama provider is used, the optional local health URL you configure, and the optional rewrite endpoint in
+  `routing-context`. `write-guard` makes no network calls.
+- `routing-context` sends quota figures and matching snippets of your notes to your chat model as part of the turn:
+  only point it at folders you are happy to share with that model's provider.
 - Files written, all under the agent's Hermes home: `cache/quota-status/` (readings) and `data/quota-guard/` (log,
   admission lock, token ledger). The ledger holds session ids, model names and token counts, not prompts or replies.
 - `quota-guard` is a guardrail against accidental quota use, **not a security boundary**: it acts through Hermes'
   plugin hooks, and an agent has to follow its stop instruction.
+- `write-guard` checks Hermes tool calls (file tools, shell commands by pattern, skills, memory, cron). It is not a
+  sandbox: a script the agent writes and runs elsewhere is not inspected. Keep the folders it protects in git so any
+  change can be undone.
 
 See [SECURITY.md](SECURITY.md) to report a problem.
 
@@ -148,6 +167,8 @@ See [SECURITY.md](SECURITY.md) to report a problem.
 | "quota could not be read" | Run the `hermes usage --provider <id>` command shown in the message; for Ollama, check `OLLAMA_API_KEY`. |
 | The chip shows `usage n/a` | Hover it for the reason. `no supported providers`: the agent uses none of the three subscriptions. |
 | The chip does not appear | Turn on its desktop part in **Settings, Plugins**; on a remote setup install it on the app's machine too. |
+| A write or command was refused | The message says which rule. Details: `<HERMES_HOME>/data/write-guard/blocks.log`. |
+| No quota line before turns | `routing-context` skips cron jobs and messages under 3 characters; the first turn may show `quota: (refreshing)`. |
 | Print the current readings | Run `python quota_status.py --refresh` from the installed plugin folder, with your Hermes install's Python. |
 
 ## Limitations
@@ -158,13 +179,17 @@ See [SECURITY.md](SECURITY.md) to report a problem.
 - Tested on Linux only. The code has Windows code paths (for example its file lock) and avoids Linux-only features,
   but Windows and macOS have not been tested yet.
 - The desktop chip's code is tested with a stub harness, not inside the desktop app. Please report rendering problems.
+- `write-guard` recognises shell writes by pattern, so an unusual command can slip past or be refused by mistake.
 
 ## Repository layout
 
 ```text
 quota-guard/          plugin: limits and ledger (README.md, plugin.yaml, __init__.py, quota_status.py)
 usage-chip/           plugin: desktop chip (README.md, plugin.yaml, dashboard/, desktop/, quota_status.py)
-shared/quota_status.py  source of the quota module copied into both plugins
+write-guard/          plugin: write and admin-command policy (README.md, plugin.yaml, __init__.py)
+routing-context/      plugin: per-turn context (README.md, plugin.yaml, __init__.py, notes.py, rewriter.py,
+                      quota_status.py)
+shared/quota_status.py  source of the quota module copied into quota-guard, usage-chip and routing-context
 tools/hpy             run Python with your Hermes install's interpreter (for tests)
 tools/sync_shared.py  copy shared/ modules into the plugins, or check the copies (--check)
 tests/                Python tests (unittest) and tests/js/ (Node test runner)

@@ -1,0 +1,99 @@
+name: routing-context
+version: "1.0.0"
+description: Inject cached quota facts, configurable route hints, and cited local notes before user turns.
+author: Zodiacus
+license: MIT
+homepage: https://github.com/Zodiacus/hermes-plugins
+requires_hermes: ">=1.0.0"
+provides_hooks:
+  - pre_llm_call
+config_schema:
+  quota:
+    type: bool
+    default: true
+    label: Quota facts
+    description: Include cached subscription usage and optional local health.
+  providers:
+    type: list
+    default: []
+    label: Tracked providers
+    description: Provider IDs or mappings with id and optional label; empty discovers supported configured providers.
+  refresh_minutes:
+    type: number
+    default: 10
+    label: Quota refresh interval
+    description: Positive minutes between background quota checks, shared with other quota plugins.
+  local_label:
+    type: string
+    default: ''
+    label: Local server label
+    description: Display label for optional health check; empty uses Local server.
+  local_health_url:
+    type: string
+    default: ''
+    label: Local health URL
+    description: Empty disables the health check; otherwise use an HTTP(S) health endpoint.
+  hints:
+    type: list
+    default: []
+    label: Route hints
+    description: Ordered mappings with pattern and text; first case-insensitive regex match wins. Empty disables hints.
+  hint_suffix:
+    type: string
+    default: 'State the one-line Routing: decision if this is a multi-step task.'
+    label: Hint suffix
+    description: Text appended after a matched hint; empty omits the suffix.
+  notes_dirs:
+    type: list
+    default: []
+    label: Notes folders
+    description: Markdown folders with tilde expansion; empty disables notes except explicitly allowed skills.
+  max_hits:
+    type: number
+    default: 3
+    label: Maximum recall hits
+    description: Positive integer maximum, one hit per file.
+  max_chars:
+    type: number
+    default: 1400
+    label: Maximum context characters
+    description: Integer cap on the entire injected context; cannot be smaller than the mandatory header.
+  skip_dirs:
+    type: list
+    default: [raw, scripts, templates, assets]
+    label: Skipped directories
+    description: Directory basenames skipped in notes and skills; dot-directories are always skipped.
+  skip_files:
+    type: list
+    default: [log.md, index.md]
+    label: Skipped files
+    description: File basenames or relative paths never indexed; dot-files are always skipped.
+  exclude_pattern:
+    type: string
+    default: 'private|customer|secret|credential|token|password'
+    label: Excluded paths
+    description: Case-insensitive regex on relative paths; matching files are never indexed or offered as page names.
+  synonyms:
+    type: dict
+    default: {}
+    label: Search synonyms
+    description: Map a content word to replacement search terms; empty uses original words.
+  boost:
+    type: dict
+    default: {}
+    label: Path boosts
+    description: Map relative-path prefixes without the folder label to positive finite score multipliers; first match wins.
+  skills_allow:
+    type: list
+    default: []
+    label: Allowed skills
+    description: Paths relative to active profile skills; only SKILL.md and Markdown under references/ are indexed.
+  rewrite:
+    type: dict
+    default: {}
+    label: Optional query rewrite
+    description: >-
+      Empty disables requests. Keys are base_url (/v1 API root), model, api_key_env (environment variable NAME),
+      timeout (default 4 seconds), extra_body (default {}), page_name_dirs (default []), wait_seconds (default 0 =
+      background only; up to 10 lets the turn wait that long for its own keywords). Requests only after weak
+      recall. Never put API keys here.

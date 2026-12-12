@@ -1,0 +1,52 @@
+name: write-guard
+version: "1.0.0"
+description: Profile-aware owner-only administration and model-based write protection for Hermes tool calls.
+author: Zodiacus
+license: MIT
+homepage: https://github.com/Zodiacus/hermes-plugins
+requires_hermes: ">=1.0.0"
+provides_hooks:
+  - pre_tool_call
+  - pre_llm_call
+  - post_api_request
+config_schema:
+  block_admin_commands:
+    type: bool
+    default: true
+    label: Owner-only administration
+    description: Block matching Hermes configuration, plugin, model, authentication, setup, update, uninstall and curator unlock shell commands for every model.
+  owner_paths:
+    type: list
+    default: []
+    label: Additional owner-only paths
+    description: Files or directories no model may write; extends profile config.yaml, .env, auth.json and this plugin's install directory. Paths accept ~ or are relative to the running Hermes home.
+  protect_hermes_dirs:
+    type: bool
+    default: true
+    label: Protect Hermes content
+    description: Protect the running profile's skills, memories, scripts, plugins, cron, SOUL.md and hermes-agent from untrusted file and matching shell writes. Does not disable skill, memory or cron tool guards.
+  protected_paths:
+    type: list
+    default: []
+    label: Additional protected content
+    description: Files or directories only trusted models may change, such as ~/notes. Paths accept ~ or are relative to the running Hermes home.
+  draft_dirs:
+    type: list
+    default: []
+    label: Create-only draft directories
+    description: Untrusted models may create NEW files here using write_file with absolute paths, never overwrite files or use patch or shell writes. Owner-only paths still win.
+  append_files:
+    type: list
+    default: []
+    label: Replace-mode patch exceptions
+    description: Untrusted models may use patch in replace mode for these files, not write_file or V4A patches. This is not semantic append-only enforcement. Owner-only paths still win.
+  trusted_models:
+    type: list
+    default: []
+    label: Trusted model patterns
+    description: Whole normalized model names; {version} matches a digit followed by digits, dots or dashes, not mini/lite/flash variants. Empty trusts exactly the profile's main model. Unknown models and background review forks are untrusted.
+  log:
+    type: bool
+    default: true
+    label: Log blocked calls
+    description: Append blocks to data/write-guard/blocks.log under the running Hermes home. Log failures never permit blocked writes.

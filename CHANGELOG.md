@@ -2,6 +2,31 @@
 
 All notable changes to the plugins in this repository. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.1.0 (2026-12-12)
+
+Two new plugins. `quota-guard` and `usage-chip` are unchanged (still 1.0.0).
+
+### write-guard 1.0.0
+
+- No model may run Hermes admin commands (`hermes config set`, `plugins install/enable/...`, `model`, `auth`,
+  `update`, ...) or write the agent's `config.yaml`, `.env`, `auth.json` or the plugin's own folder; also the same
+  files of every other profile under the same Hermes root, so one agent cannot loosen another's guard.
+- Untrusted models may not change skills, memory, scripts, plugins, cron jobs, `SOUL.md` or folders you list in
+  `protected_paths`, in their own profile or any other. Optional `draft_dirs` (new files only) and `append_files`
+  (patch only).
+- Trust per model name with `trusted_models` patterns (`{version}` matches only version numbers, so `-mini`/`-lite`
+  variants are not trusted); default: only the agent's main model. Trust follows the model that actually answered,
+  so a fallback to a cheaper model loses it.
+- Settings reload when `config.yaml` changes; no restart needed.
+
+### routing-context 1.0.0
+
+- Adds a short block before each turn: quota percent used (same shared module and cache as `quota-guard` and
+  `usage-chip`), an optional route hint matched on the message, and optional cited search hits from Markdown notes
+  folders and selected skills (local SQLite FTS5 index).
+- Never waits on the network by default; the optional keyword rewrite against your own endpoint runs in the
+  background unless you set `rewrite.wait_seconds`.
+
 ## 1.0.0 (2026-12-11)
 
 First public release.
