@@ -2,6 +2,13 @@
 
 All notable changes to the plugins in this repository. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.1.1 (2026-12-12)
+
+### write-guard 1.0.1
+
+- Fix: `hermes plugins install` refused write-guard 1.0.0. Its security scan mistook a file-name pattern in the code
+  for a shell environment dump. The pattern is reordered (same matches); a new test runs that scan on every plugin.
+
 ## 1.1.0 (2026-12-12)
 
 Two new plugins. `quota-guard` and `usage-chip` are unchanged (still 1.0.0).

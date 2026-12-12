@@ -47,7 +47,9 @@ for p in quota-guard usage-chip write-guard routing-context; do hermes plugins v
   Hermes home. One test loads `quota-guard` through Hermes' real plugin loader in a temporary home.
 - The Node tests load the shipped `plugin.js` with small stand-ins for the desktop SDK and React. They check logic
   (thresholds, countdowns, time zones, refresh races), not how the chip looks in the app.
-- `hermes plugins validate` runs the same admission checks the official plugin catalog uses.
+- `hermes plugins validate` runs the same admission checks the official plugin catalog uses. It does not run the
+  install-time security scan; `tests/test_install_scan.py` does, and fails if `hermes plugins install` would ask for
+  confirmation or refuse a plugin.
 
 Run the time-zone-sensitive Node tests in more than one zone when you change time handling, for example
 `TZ=Australia/Sydney node --test tests/js/test_plugin.mjs`.

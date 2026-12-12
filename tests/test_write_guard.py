@@ -446,7 +446,7 @@ class GuardTests(unittest.TestCase):
     def test_manifest_covers_every_setting(self):
         data = yaml.safe_load((ROOT / 'write-guard/plugin.yaml').read_text())
         self.assertEqual(data['name'], 'write-guard')
-        self.assertEqual(data['version'], '1.0.0')
+        self.assertRegex(data['version'], r'^\d+\.\d+\.\d+$')
         self.assertEqual(set(data['provides_hooks']), set(self.hooks))
         self.assertEqual(set(data['config_schema']), set(self.g.DEFAULTS))
         for key, default in self.g.DEFAULTS.items():

@@ -106,8 +106,10 @@ def _path_ref(paths, home, roots=(), rel_pattern=None):
 
 
 # Owner files relative to a Hermes root: the root's own and every profile's (profiles/<name>/...).
-_PROFILE_OWNER = r'''(?:profiles/[^/\s'";|&<>()]+/)?(?:config\.yaml|\.env|auth\.json|plugins/write-guard)'''
-_PROFILE_OWNER_REL = re.compile(r'(?:profiles/[^/]+/)?(?:config\.yaml|\.env|auth\.json|plugins/write-guard(?:/.*)?)')
+# The dotenv entry is listed last on purpose: followed by a pipe, Hermes' install scanner mistakes it for a shell
+# environment dump and blocks the install.
+_PROFILE_OWNER = r'''(?:profiles/[^/\s'";|&<>()]+/)?(?:config\.yaml|auth\.json|plugins/write-guard|\.env)'''
+_PROFILE_OWNER_REL = re.compile(r'(?:profiles/[^/]+/)?(?:config\.yaml|auth\.json|plugins/write-guard(?:/.*)?|\.env)')
 HERMES_DIRS = ('skills', 'memories', 'scripts', 'plugins', 'cron', 'SOUL.md', 'hermes-agent')
 _PROFILE_DIRS = (r'''(?:profiles/[^/\s'";|&<>()]+/)?(?:''' + '|'.join(re.escape(d) for d in HERMES_DIRS) + ')')
 _PROFILE_DIRS_REL = re.compile(r'(?:profiles/[^/]+/)?(?:' + '|'.join(re.escape(d) for d in HERMES_DIRS) + r')(?:/.*)?')

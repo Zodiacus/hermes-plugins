@@ -1,5 +1,5 @@
 name: write-guard
-version: "1.0.0"
+version: "1.0.1"
 description: Profile-aware owner-only administration and model-based write protection for Hermes tool calls.
 author: Zodiacus
 license: MIT
