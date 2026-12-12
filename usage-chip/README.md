@@ -10,6 +10,14 @@ Example, in the status bar: `Claude 33/63   Codex 9/6   Ollama 0/18` (session/we
 percent used), each colored by its own level. The tooltip lists each subscription with
 its reset times. Click the chip to refresh.
 
+## Why it exists
+
+With three subscriptions, each with a session and a weekly window, the only way to know how much was left was to
+ask the agent or run `hermes usage` per provider. The chip keeps all of them visible while you work, so you can
+see before starting a big job (or before the agent starts subagents) that one subscription is nearly used up, and
+move the work to another one. It shows percent **used** for every provider, the same direction everywhere, because
+mixing "used" and "remaining" numbers was easy to misread.
+
 ## Install
 
 Requires Hermes 1.0.0 or newer and the Hermes desktop app for the chip. Install

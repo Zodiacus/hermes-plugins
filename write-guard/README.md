@@ -10,6 +10,17 @@ notes and other durable folders in git, review changes, and keep backups so you
 can undo mistakes. This plugin is a tool-call guard, **not a security sandbox**.
 It does not enforce a general spending, network or deployment policy.
 
+## Why it exists
+
+The author first had every durable change (notes, skills, memory, scripts) reviewed by a second model before it
+landed. It worked, but it was complicated, used a lot of quota (in one session 25 of 27 proposed edits were
+rejected), and was a chore to watch. It was replaced by a simpler rule: **block only what can't be undone, and undo
+the rest from git.** Settings, credentials and plugin changes can't be safely undone after the fact (an agent could
+switch off its own guard, raise its own limits or change its model), so only the owner may change them. Ordinary
+writes are recoverable, so instead of reviewing each one, the guard limits *who* may write: models with a good track
+record in those reviews write directly, everything else can only leave drafts, and a periodic review of the git
+history catches mistakes.
+
 ## Install and disable
 
 Run this yourself in your terminal:

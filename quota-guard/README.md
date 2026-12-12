@@ -3,6 +3,16 @@
 A Hermes plugin that helps prevent **accidental subscription quota burn** by subagents. It is a guardrail, not a
 security boundary: anything that bypasses Hermes' plugin hooks is outside its control.
 
+## Why it exists
+
+Written instructions such as "avoid heavy Claude work above 70% of the session" did not hold up. In one hour on the
+author's setup, a Claude session went from 1% to 100% used: two subagents were started without a route and inherited
+the main Opus model, another was put on Opus on purpose for a mixed job, and nothing checked quota before each new
+worker started. The limit was real (a worker got HTTP 429), and the rest of that session window was lost. The guard
+turns the rules into checks Hermes runs before every subagent starts: a route must be chosen, a subscription
+near its limit refuses new work, running workers are told to save their progress and stop, and at most one Claude
+worker runs at a time. The token ledger was added to see afterwards where the quota actually went.
+
 ## Install and enable
 
 Requires Hermes 1.0.0 or newer. The plugin folder is self-contained; no other plugin is required.
