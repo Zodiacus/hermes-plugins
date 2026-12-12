@@ -51,6 +51,9 @@ hermes plugins install Zodiacus/hermes-plugins/quota-guard --enable
 hermes plugins install Zodiacus/hermes-plugins/usage-chip --enable
 ```
 
+Run them one at a time. After installing, Hermes shows the plugin's settings and asks `Edit these now? [y/N]`; press
+Enter to keep the defaults. It waits for that answer, so other commands pasted along with the install may not run.
+
 Without `--enable`, Hermes asks whether to enable the plugin (or, when it cannot ask, installs it disabled; then run
 `hermes plugins enable <plugin>`).
 

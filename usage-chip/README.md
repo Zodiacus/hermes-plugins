@@ -19,6 +19,8 @@ and enable the unified package on the machine serving your Hermes dashboard:
 hermes plugins install Zodiacus/hermes-plugins/usage-chip --enable
 ```
 
+When it asks `Edit these now? [y/N]`, press Enter to keep the defaults (you can change them later).
+
 The agent half intentionally registers no tools or hooks; it makes the package
 loadable. The dashboard half exposes `GET /api/plugins/usage-chip/usage`.
 There is no dashboard tab: its API supplies the desktop half.

@@ -11,6 +11,8 @@ Requires Hermes 1.0.0 or newer. The plugin folder is self-contained; no other pl
 hermes plugins install Zodiacus/hermes-plugins/quota-guard --enable
 ```
 
+When it asks `Edit these now? [y/N]`, press Enter to keep the defaults (you can change them later).
+
 Start a new Hermes session after enabling it, and restart long-running Hermes processes (`hermes gateway restart`;
 the dashboard / desktop backend at a convenient time).
 Each profile (agent) has its own settings: install, enable and configure it in every profile that should use it,
