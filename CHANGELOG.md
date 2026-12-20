@@ -2,6 +2,25 @@
 
 All notable changes to the plugins in this repository. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.2.0 (2026-12-19)
+
+One new optional tool. The four plugins are unchanged.
+
+### tripwire 1.0.0 (new, not a plugin)
+
+- A root-owned systemd timer that checks, every 5 minutes:
+  - the Hermes settings, keys file, plugins, cron jobs, hooks, launchers and Python startup files
+  - the Hermes source code and packages, including compiled `.pyc` and `.so` files
+  - SSH login files, shell and git startup files, user services and the crontab
+- Changes are reported by Telegram from a separate bot whose token only root can read, so the agent cannot delete or
+  fake alerts. Messages give names and counts, never values.
+- Changes are kept until an alert has been delivered, even if they are reverted or the file becomes unreadable.
+  Unreadable groups, slow scans and crashes are reported too.
+- Race-safe reading: no symlink is followed on the way to a file, and every file is read through one descriptor that is
+  checked before and after. It never executes what it watches. Runs in a systemd sandbox with read-only file access.
+- `install.sh` (install, reinstall, `--uninstall`), 56 scenario tests (`tests/tripwire_scenarios.py`), and full
+  documentation in [tripwire/README.md](tripwire/README.md).
+
 ## 1.1.2 (2026-12-12)
 
 ### routing-context 1.0.1

@@ -11,7 +11,10 @@ cheaper models from changing what an agent can't easily undo, and give the model
 | [`write-guard`](write-guard/) | No model may run Hermes admin commands (config, plugins, model, auth, update) or edit `config.yaml`, `.env` or `auth.json`. Models you don't trust (by default: anything but the agent's main model) also may not change skills, memory, scripts, plugins, cron jobs or folders you list; they can write drafts to folders you allow. |
 | [`routing-context`](routing-context/) | Adds a short block before each turn: quota percent used per subscription, an optional route hint matched on the message, and optional cited search hits from your Markdown notes folders. |
 
-The repository contains these four plugins and the small tools used to develop them. It has no skills.
+The repository contains these four plugins and the small tools used to develop them. It has no skills. It also has
+one optional companion that is **not a plugin**: [`tripwire`](tripwire/), a root-owned timer that sends you a
+Telegram alert from its own bot when the files `write-guard` protects (and other startup and persistence files)
+change. The agent cannot stop or silence it. See [Optional: tripwire](#optional-tripwire).
 
 Community plugins, not affiliated with Nous Research. Tested with Hermes Agent 1.0.0 on Linux.
 
@@ -25,6 +28,7 @@ Community plugins, not affiliated with Nous Research. Tested with Hermes Agent 1
 - [Update and remove](#update-and-remove)
 - [Privacy and security](#privacy-and-security)
 - [Limitations](#limitations)
+- [Optional: tripwire](#optional-tripwire)
 - [Repository layout](#repository-layout)
 - [Development](#development)
 
@@ -181,6 +185,19 @@ See [SECURITY.md](SECURITY.md) to report a problem.
 - The desktop chip's code is tested with a stub harness, not inside the desktop app. Please report rendering problems.
 - `write-guard` recognises shell writes by pattern, so an unusual command can slip past or be refused by mistake.
 
+## Optional: tripwire
+
+`write-guard` runs inside the agent, as the same Unix user that owns the files it protects, so it is a guardrail, not
+a security boundary. A determined, prompt-injected agent can get around it. [`tripwire/`](tripwire/) is the cheap
+detection layer for that case:
+- A small standard-library Python script with systemd units, installed once with `sudo`.
+- Every 5 minutes it checks settings, the keys file, plugins, cron jobs, SSH and shell startup files, services and the
+  Hermes code.
+- It reports changes by Telegram, from a bot whose token only root can read.
+
+It detects; it does not prevent. It only helps if the agent's user has no passwordless sudo. Install, settings, the
+alerts to expect and its limits are in [tripwire/README.md](tripwire/README.md).
+
 ## Repository layout
 
 ```text
@@ -189,10 +206,12 @@ usage-chip/           plugin: desktop chip (README.md, plugin.yaml, dashboard/, 
 write-guard/          plugin: write and admin-command policy (README.md, plugin.yaml, __init__.py)
 routing-context/      plugin: per-turn context (README.md, plugin.yaml, __init__.py, notes.py, rewriter.py,
                       quota_status.py)
+tripwire/             optional root-owned file-change alarm, not a plugin (README.md, hermes-tripwire.py,
+                      install.sh, systemd units)
 shared/quota_status.py  source of the quota module copied into quota-guard, usage-chip and routing-context
 tools/hpy             run Python with your Hermes install's interpreter (for tests)
 tools/sync_shared.py  copy shared/ modules into the plugins, or check the copies (--check)
-tests/                Python tests (unittest) and tests/js/ (Node test runner)
+tests/                Python tests (unittest), tests/tripwire_scenarios.py, and tests/js/ (Node test runner)
 ```
 
 ## Development

@@ -1,0 +1,39 @@
+[Unit]
+Description=hermes-tripwire: alert the owner when protected Hermes files change
+Wants=network-online.target
+After=network-online.target
+# A crash, timeout or out-of-memory kill sends one notice (rate-limited) from root, not from Hermes.
+OnFailure=hermes-tripwire-failed.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/sbin/hermes-tripwire --home @HOME@ --hermes-home @HERMES_HOME@ --crontab /var/spool/cron/crontabs/@USER@
+StateDirectory=hermes-tripwire
+StateDirectoryMode=0755
+UMask=0077
+# Sandbox: read-only view of the system and /home, may only read files (CAP_DAC_READ_SEARCH), not change them.
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+MemoryMax=768M
+TasksMax=16
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=240

@@ -14,5 +14,9 @@ how to reproduce it with placeholder values.
   is never re-sent elsewhere).
 - Nothing secret is written to disk or returned by the dashboard endpoint. Logs, block messages and the endpoint use
   fixed strings and validated numbers only.
+- `tripwire` (optional, not a plugin) runs as root with read-only file access and never executes what it watches.
+  Its bot token is readable by root only and never appears on a command line. Its messages contain names and counts,
+  never values. It detects changes; it does not prevent them, and it does not notice reads. Details:
+  [tripwire/README.md](tripwire/README.md#privacy-and-security).
 - `quota-guard` is a guardrail against accidental quota use, not a security boundary. It acts through Hermes' plugin
   hooks; code that bypasses those hooks is outside its control, and an agent has to follow its stop instruction.
