@@ -30,7 +30,10 @@ e.g. `hermes -p work plugins install Zodiacus/hermes-plugins/quota-guard --enabl
 
 ## What it does
 
-Limits are **session percent used** (the short window, e.g. 5 hours), per subscription. Reaching the number counts.
+Limits are **session percent used** (the short window, e.g. 5 hours), per subscription. For **Codex plans without a
+session window**, the same limits apply to the weekly percent used instead. This requires a fresh reading with a
+null session value, no session reset, and a valid weekly percentage (0–100). A valid session value always takes
+precedence, even when the weekly percentage is higher. Reaching the number counts.
 
 | Subscription | New subagents refused at | Running subagents stopped at | No fresh reading yet |
 |---|---|---|---|
@@ -82,8 +85,10 @@ desktop app (Settings, Plugins) or with `hermes plugins config quota-guard`. The
 ### `limits`
 
 Per subscription: `delegate` (refuse new subagents), `stop` (stop running subagents, warn the chat), both as session
-% used or `off`, and `strict` (`true` = refuse new subagents while no fresh reading exists; this works on its own,
-also with `delegate: off`). Your entries are merged over the defaults, field by field:
+% used or `off`. For Codex without a session window, the same numbers apply to the weekly % used; no extra setting
+is needed. `strict` (`true`) refuses new subagents while no fresh reading exists; a valid, fresh weekly-only Codex
+reading satisfies it. `strict` works on its own, also with `delegate: off`. Your entries are merged over the
+defaults, field by field:
 
 ```yaml
 plugins:
@@ -151,7 +156,9 @@ at 5 MB) and `ledger.lock`. Session ids and model names in the ledger may still 
 
 ## Limits of this plugin
 
-- Weekly quota is not enforced; only the session window is compared with the limits.
+- Weekly quota is enforced only for Codex without a session window. Claude and Ollama always require a session
+  reading. An invalid session value, or a null value with a session reset, is a missing reading, not a weekly-only
+  plan. When a valid session value exists, the weekly percentage is not enforced.
 - Only Claude, Codex and Ollama Cloud can be read. Other providers are never limited.
 - Session and warning state lives in each Hermes process. Readings can change between refreshes, and a subagent
   admitted just under a limit can push usage past it.

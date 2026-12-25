@@ -370,6 +370,141 @@ class GuardTests(unittest.TestCase):
         self.assertIsNone(self.call('kimi'))  # no key at all: Ollama cannot be guarded, logged once
         self.assertIn('Ollama returned no quota data', (self.out / 'guard.log').read_text())
 
+    # ---- Codex plans without a session window
+
+    def weekly_snapshot(self, week=45, *, pid='openai-codex', session=None, session_resets=None, age=0):
+        now = time.time() - age
+        self.set_entry(pid, checked=now, error=None, good={
+            'session': session, 'session_resets': session_resets, 'week': week,
+            'week_resets': '2030-01-05T10:00:00+00:00', 'fetched': now})
+
+    def test_codex_weekly_only_delegate_boundaries(self):
+        for used in (0, 69, 70, 72, 100):
+            with self.subTest(used=used):
+                self.weekly_snapshot(used)
+                result = self.call('code')
+                if used < 70:
+                    self.assertIsNone(result)
+                else:
+                    self.assertEqual(result, {'action': 'block', 'message':
+                        f'quota-guard: Codex weekly quota at {used}% -- delegation refused.'})
+
+    def test_codex_weekly_only_custom_delegate_limit(self):
+        self.limits({'Codex': {'delegate': 60}})
+        self.weekly_snapshot(59)
+        self.assertIsNone(self.call('code'))
+        self.weekly_snapshot(60)
+        self.assertEqual(self.call('code'), {'action': 'block', 'message':
+                         'quota-guard: Codex weekly quota at 60% -- delegation refused.'})
+
+    def test_codex_weekly_only_running_worker_stop(self):
+        self.limits({'Codex': {'stop': 80}})
+        self.weekly_snapshot(79)
+        self.hooks['pre_llm_call'](session_id='kid', platform='subagent', model='gpt-1-test')
+        tool = self.hooks['pre_tool_call']
+        self.assertIsNone(tool(tool_name='read_file', session_id='kid'))
+        self.weekly_snapshot(80)
+        self.assertEqual(tool(tool_name='read_file', session_id='kid'), {'action': 'block', 'message':
+                         'quota-guard: Codex weekly quota at 80% -- write your checkpoint/progress '
+                         'into your final answer now and stop.'})
+
+    def test_codex_weekly_only_chat_warning_once(self):
+        self.weekly_snapshot(72)
+        hook = self.hooks['pre_llm_call']
+        self.assertEqual(hook(session_id='chat', platform='cli', model='gpt-1-test'), {'context':
+                         'quota-guard: Codex weekly quota at 72% -- quota is high; '
+                         'checkpoint progress and avoid further Codex delegation.'})
+        self.assertIsNone(hook(session_id='chat', platform='cli', model='gpt-1-test'))
+        self.assertIsNone(self.hooks['pre_tool_call'](tool_name='read_file', session_id='chat'))
+
+    def test_codex_weekly_only_stale_is_missing(self):
+        self.limits({'Codex': {'strict': True}})
+        for max_age, age in ((20, 1201), (1, 61)):
+            with self.subTest(max_age=max_age, age=age):
+                self.values['max_age_minutes'] = max_age
+                self.g._settings_cache.clear()
+                self.weekly_snapshot(99, age=age)
+                self.assertIn('being refreshed', self.call('code')['message'])
+                self.hooks['pre_llm_call'](session_id='kid', platform='subagent', model='gpt-1-test')
+                self.assertIsNone(self.hooks['pre_tool_call'](tool_name='read_file', session_id='kid'))
+        self.assertTrue(self.refresh.called)
+
+    def test_codex_missing_session_with_reset_is_not_weekly_only(self):
+        self.limits({'Codex': {'strict': True}})
+        self.weekly_snapshot(45, session_resets='2030-01-01T10:00:00+00:00')
+        self.assertIn('Codex quota could not be read', self.call('code')['message'])
+        self.assertFalse(self.refresh.called)
+
+    def test_codex_invalid_session_is_not_weekly_only(self):
+        self.limits({'Codex': {'strict': True}})
+        for used in (float('nan'), float('inf'), -1, 101, True, '10'):
+            with self.subTest(used=used):
+                self.weekly_snapshot(45, session=used)
+                self.assertIn('Codex quota could not be read', self.call('code')['message'])
+                self.assertFalse(self.refresh.called)
+
+    def test_codex_weekly_only_invalid_week_is_missing(self):
+        self.limits({'Codex': {'strict': True}})
+        for used in (None, float('nan'), float('inf'), -1, 101, True, '45'):
+            with self.subTest(used=used):
+                self.weekly_snapshot(used)
+                self.assertIn('Codex quota could not be read', self.call('code')['message'])
+                self.assertFalse(self.refresh.called)
+
+    def test_codex_session_takes_precedence_over_week(self):
+        self.weekly_snapshot(95, session=10)
+        self.assertIsNone(self.call('code'))
+        self.hooks['pre_llm_call'](session_id='kid', platform='subagent', model='gpt-1-test')
+        self.assertIsNone(self.hooks['pre_tool_call'](tool_name='read_file', session_id='kid'))
+        self.assertIsNone(self.hooks['pre_llm_call'](session_id='chat', platform='cli', model='gpt-1-test'))
+        self.weekly_snapshot(95, session=70)
+        self.assertEqual(self.call('code')['message'], 'quota-guard: Codex at 70% -- delegation refused.')
+
+    def test_claude_missing_session_does_not_use_week(self):
+        self.weekly_snapshot(45, pid='anthropic')
+        self.assertIn('Claude quota could not be read', self.call()['message'])
+
+    def test_ollama_missing_session_does_not_use_week(self):
+        self.limits({'Ollama': {'delegate': 70, 'strict': True}})
+        self.ollama_setup(used=None)
+        self.weekly_snapshot(45, pid='ollama-cloud')
+        self.assertIn('Ollama quota could not be read', self.call('kimi')['message'])
+
+    def test_codex_weekly_only_satisfies_strict(self):
+        self.limits({'Codex': {'strict': True}})
+        for resets in (None, ''):
+            with self.subTest(session_resets=resets):
+                self.weekly_snapshot(45, session_resets=resets)
+                self.assertIsNone(self.call('code'))
+
+    def test_codex_weekly_only_has_no_warning_or_forced_refresh(self):
+        for age in (0, 121):
+            with self.subTest(age=age):
+                self.weekly_snapshot(45, age=age)
+                with patch.object(self.g.quota_status, 'get_snapshot', wraps=self.g.quota_status.get_snapshot) as snap:
+                    self.assertIsNone(self.call('code'))
+                self.assertEqual(snap.call_count, 1)
+                self.assertEqual(snap.call_args.kwargs['mode'], 'cache')
+                self.refresh.assert_not_called()
+                log = (self.out / 'guard.log').read_text() if (self.out / 'guard.log').exists() else ''
+                self.assertNotIn('WARN', log)
+
+    def test_codex_weekly_only_is_not_a_recent_failure(self):
+        self.weekly_snapshot(45)
+        providers = self.g.quota_status.resolve_providers(self.config)
+        snap = self.g.quota_status.get_snapshot(providers, config=self.config, mode='cache')
+        entries = self.g.scoped(snap, 'Codex', 'openai-codex')
+        self.assertFalse(self.g.failed_recently(entries, 120))
+
+    def test_codex_weekly_only_off_allows_delegation_worker_and_chat(self):
+        self.limits({'Codex': 'off'})
+        self.weekly_snapshot(100)
+        self.assertIsNone(self.call('code'))
+        hook = self.hooks['pre_llm_call']
+        hook(session_id='kid', platform='subagent', model='gpt-1-test')
+        self.assertIsNone(self.hooks['pre_tool_call'](tool_name='read_file', session_id='kid'))
+        self.assertIsNone(hook(session_id='chat', platform='cli', model='gpt-1-test'))
+
     def test_codex_off_allows_codex_at_any_level(self):
         self.values['limits'] = {'Codex': 'off'}
         self.snapshot(codex=100)
@@ -690,7 +825,7 @@ class GuardTests(unittest.TestCase):
     def test_metadata_and_readme_cover_all_settings(self):
         import hermes_yaml as yaml
         manifest = yaml.safe_load((ROOT / 'quota-guard' / 'plugin.yaml').read_text())
-        self.assertEqual(manifest['version'], '1.0.0')
+        self.assertEqual(manifest['version'], '1.1.0')
         schema = manifest['config_schema']
         self.assertEqual(set(schema), set(self.g.DEFAULTS))
         for key, default in self.g.DEFAULTS.items():

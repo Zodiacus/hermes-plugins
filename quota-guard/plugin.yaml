@@ -1,5 +1,5 @@
 name: quota-guard
-version: "1.0.0"
+version: "1.1.0"
 description: Subscription quota admission, subagent checkpoint guards, interactive warnings, and a token usage ledger.
 author: Zodiacus
 license: MIT
@@ -17,8 +17,9 @@ config_schema:
       Codex: {delegate: 70, stop: 70, strict: false}
     label: Limits per subscription
     description: >-
-      Per subscription (Claude, Codex, Ollama), as session percent used: delegate refuses new subagents at this
-      level; stop tells running subagents to save progress and stop, and warns the chat once. strict refuses new
+      Per subscription (Claude, Codex, Ollama), as session percent used, or weekly percent used for Codex when no
+      session value or reset is present and the weekly reading is valid and fresh: delegate refuses new subagents
+      at this level; stop tells running subagents to save progress and stop, and warns the chat once. strict refuses new
       subagents while no fresh reading exists. Your entries are merged over the defaults shown: {Codex: off} turns
       Codex limits off, {Ollama: {delegate: 80}} adds Ollama, {Claude: {stop: 90}} changes one value. A subscription
       that is not listed is never limited.

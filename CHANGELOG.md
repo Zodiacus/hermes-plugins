@@ -2,6 +2,17 @@
 
 All notable changes to the plugins in this repository. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.3.0 (2026-12-25)
+
+### quota-guard 1.1.0
+
+- Apply the existing delegation and stop limits to weekly usage on Codex plans without a session window. A fresh
+  reading must have a null session value, no session reset and a valid weekly percentage.
+- Weekly-only Codex readings satisfy strict mode without missing-reading warnings or forced refreshes. Refusal,
+  stop and chat messages name the weekly window.
+- A valid session reading still takes precedence. Claude and Ollama limits still use only session readings.
+- No new settings or shared-cache changes.
+
 ## 1.2.0 (2026-12-19)
 
 One new optional tool. The four plugins are unchanged.

@@ -84,7 +84,8 @@ uses from its config (main model, fallbacks, delegation routes, auxiliary models
 actually uses. With no settings, `write-guard` trusts only the agent's main model, and `routing-context` adds only the
 quota line (hints and notes search are off until you configure them).
 
-Default limits in `quota-guard` (session window, percent used):
+Default limits in `quota-guard` (percent used in the session window, or the weekly window for Codex plans without
+a session window):
 
 | Subscription | New subagents refused at | Running subagents stopped at |
 |---|---|---|
@@ -179,7 +180,9 @@ See [SECURITY.md](SECURITY.md) to report a problem.
 
 - Only Claude, Codex and Ollama Cloud quota can be read. Other providers (OpenRouter, OpenAI API, Gemini, ...) are
   never limited or shown.
-- `quota-guard` enforces the session window only; the weekly window is shown in the chip but not enforced.
+- `quota-guard` uses the weekly window only for Codex when a fresh reading has a null session value, no session
+  reset and a valid weekly percentage. Otherwise it requires the session window; a valid session value always
+  takes precedence. Claude and Ollama never use the weekly window for limits.
 - Tested on Linux only. The code has Windows code paths (for example its file lock) and avoids Linux-only features,
   but Windows and macOS have not been tested yet.
 - The desktop chip's code is tested with a stub harness, not inside the desktop app. Please report rendering problems.

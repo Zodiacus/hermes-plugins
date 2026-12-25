@@ -16,8 +16,9 @@ MAX_SESSIONS = 2000  # remembered session identities per process (oldest dropped
 
 EXEMPT = {'oneshot', 'cron', 'scheduler'}
 FAMILIES = quota_status.FAMILIES  # subscriptions whose quota can be read: Claude, Codex, Ollama
-# Per subscription: delegate = refuse new subagents at this session % used; stop = stop running subagents and warn
+# Per subscription: delegate = refuse new subagents at this % used; stop = stop running subagents and warn
 # the chat once at this %; strict = refuse new subagents while no fresh reading exists. Not listed = no limits.
+# Use the session window, or the week for Codex plans without a session window.
 LIMIT_DEFAULTS = {
     'Claude': {'delegate': 70.0, 'stop': 85.0, 'strict': True},
     'Codex': {'delegate': 70.0, 'stop': 70.0, 'strict': False},
@@ -189,8 +190,18 @@ def scoped(snapshot, kind, provider=''):
     return own or entries
 
 
+def quota_value(entry):
+    """(percent used, message suffix); only Codex without a session window can use the week."""
+    good = entry.get('good') if isinstance(entry.get('good'), dict) else {}
+    week = quota_status.num(good.get('week'))
+    if (entry.get('family') == 'Codex' and good.get('session') is None and not good.get('session_resets')
+            and week is not None and 0 <= week <= 100):
+        return week, ' weekly quota'
+    return quota_status.num(good.get('session')), ''
+
+
 def reading(entries, max_age):
-    """(highest fresh session % used among the entries, whether every readable entry had a fresh reading).
+    """(highest fresh % used, whether every readable entry had a fresh reading, message suffix).
     Entries that can never be read (a login without quota windows) are skipped, see unavailable()."""
     values, complete = [], True
     for entry in entries:
@@ -198,13 +209,14 @@ def reading(entries, max_age):
             continue
         good = entry.get('good')
         fetched = quota_status.num(good.get('fetched')) if isinstance(good, dict) else None
-        used = quota_status.num(good.get('session')) if isinstance(good, dict) else None
+        used, window = quota_value(entry)
         if (fetched is None or not 0 <= time.time() - fetched <= max_age
                 or used is None or not 0 <= used <= 100):
             complete = False
             continue
-        values.append(used)
-    return (max(values) if values else None), complete
+        values.append((used, window))
+    used, window = max(values) if values else (None, '')
+    return used, complete, window
 
 
 def unavailable(entries):
@@ -216,14 +228,15 @@ def unavailable(entries):
 
 def failed_recently(entries, seconds):
     """True when an entry was checked within `seconds` and that check gave no usable reading (it failed, or returned
-    no valid session percentage). A successful check sets good.fetched to its own time."""
+    no valid quota percentage). A successful check sets good.fetched to its own time."""
     now = time.time()
     for e in entries:
         checked = quota_status.num(e.get('checked'))
         if never_readable(e) or checked is None or not 0 <= now - checked <= seconds:
             continue
         good = e.get('good') if isinstance(e.get('good'), dict) else {}
-        used, fetched = quota_status.num(good.get('session')), quota_status.num(good.get('fetched'))
+        used, _ = quota_value(e)
+        fetched = quota_status.num(good.get('fetched'))
         if e.get('error') or used is None or not 0 <= used <= 100 or fetched is None or fetched < checked - 1:
             return True
     return False
@@ -338,10 +351,10 @@ def delegate(args, sid):
                 log_once(('unavailable', str(quota_status.hermes_home()), kind, provider),
                          f'WARN {kind} returned no quota data; its limits are not applied')
                 continue
-            used, complete = reading(entries, opts['max_age_minutes'] * 60)
+            used, complete, window = reading(entries, opts['max_age_minutes'] * 60)
             # A known reading at or over the limit refuses, even if another reading of the family is missing.
             if used is not None and rule.get('delegate') is not None and used >= rule['delegate']:
-                return block(f'{kind} at {used:g}% -- delegation refused.', sid)
+                return block(f'{kind}{window} at {used:g}% -- delegation refused.', sid)
             if complete:
                 continue
             failed = failed_recently(entries, 120)
@@ -405,9 +418,10 @@ def subagent_stop(state, sid):
         return None
     snap = quota_status.get_snapshot(providers, config=config, mode='cache')
     # Running work stops only on a known reading at the limit; missing readings never stop it.
-    used, _ = reading(scoped(snap, kind, state.get('provider', '')), opts['max_age_minutes'] * 60)
+    used, _, window = reading(scoped(snap, kind, state.get('provider', '')), opts['max_age_minutes'] * 60)
     if used is not None and used >= stop:
-        return block(f'{kind} at {used:g}% -- write your checkpoint/progress into your final answer now and stop.', sid)
+        return block(f'{kind}{window} at {used:g}% -- write your checkpoint/progress into your final answer now '
+                     'and stop.', sid)
     return None
 
 
@@ -473,11 +487,11 @@ def pre_llm_call(session_id='', platform='', model='', **kw):
         stop = (opts['limits'].get(kind) or {}).get('stop') if kind else None
         if stop is None or not tracked(providers, kind):
             return None
-        used, _ = reading(scoped(snap, kind, provider), opts['max_age_minutes'] * 60)
+        used, _, window = reading(scoped(snap, kind, provider), opts['max_age_minutes'] * 60)
         with _lock:
             if session_id and used is not None and used >= stop and key not in _warned:
                 _warned.add(key)
-                return {'context': f'quota-guard: {kind} at {used:g}% -- quota is high; '
+                return {'context': f'quota-guard: {kind}{window} at {used:g}% -- quota is high; '
                         f'checkpoint progress and avoid further {kind} delegation.'}
     except Exception:
         log('ERROR pre_llm_call quota check failed')
